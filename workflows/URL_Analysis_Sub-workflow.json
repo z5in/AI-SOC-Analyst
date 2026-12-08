@@ -1,0 +1,329 @@
+{
+  "name": "My Sub-workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Encode the phishing link for VirusTotal API\nconst url = $input.first().json.PhishingLink;\nconst vtUrlId = Buffer.from(url).toString('base64url');\nreturn [{ json: { PhishingLink: url, vtUrlId } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        0
+      ],
+      "id": "7ef6b85e-abd3-484d-a00b-1778bd04d5ea",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "httpVariantWarning": "",
+        "method": "GET",
+        "url": "=https://www.virustotal.com/api/v3/urls/{{ $json.vtUrlId }}",
+        "": "",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "virusTotalApi",
+        "provideSslCertificates": false,
+        "sendQuery": false,
+        "sendHeaders": false,
+        "sendBody": false,
+        "options": {},
+        "infoMessage": ""
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        688,
+        0
+      ],
+      "id": "4fb10ed4-87fd-4260-8ca9-ee9bc1cbf606",
+      "name": "VirusTotal HTTP Request",
+      "extendsCredential": "virusTotalApi"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Set Phishing Link').item.json.PhishingLink }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.urlScanIo",
+      "typeVersion": 1,
+      "position": [
+        912,
+        0
+      ],
+      "id": "c08234de-ee56-49ab-b6d5-60a8c6418d05",
+      "name": "Perform a scan"
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "868dbd25-5b06-465f-ae99-aade5335cd77",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "scanId": "={{ $json.scanId }}"
+      },
+      "type": "n8n-nodes-base.urlScanIo",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        0
+      ],
+      "id": "5163dc1a-acbe-44b0-af52-c98b4b8d39c9",
+      "name": "Get a scan"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "58cfd6d5-5582-42fc-8542-bb21009e90d3",
+              "name": "PhishingLink",
+              "value": "https://testsafebrowsing.appspot.com/s/phishing.html",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        0
+      ],
+      "id": "c4379c75-b84a-4e43-820b-9823b4b58070",
+      "name": "Set Phishing Link"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d03c1e0-6eeb-4dde-aab0-745b12d18e12",
+              "name": "PhishingLink",
+              "value": "={{ $('Set Phishing Link').item.json.PhishingLink }}",
+              "type": "string"
+            },
+            {
+              "id": "1e557358-0a02-4a03-a605-fb070c81b9c2",
+              "name": "VT_Results",
+              "value": "={{ $('VirusTotal HTTP Request').item.json.data }}",
+              "type": "string"
+            },
+            {
+              "id": "d5744ce2-3d72-428e-b305-ca23f3c4ea58",
+              "name": "URLScan_Results",
+              "value": "={{ $json.data }}",
+              "type": "string"
+            },
+            {
+              "id": "7954331d-f3d5-4b7f-9154-024bf6a9f290",
+              "name": "VT_ReportLink",
+              "value": "=https://www.virustotal.com/gui/url/{{ $('VirusTotal HTTP Request').first().json.data.id }}",
+              "type": "string"
+            },
+            {
+              "id": "5749da22-24a4-4d21-848c-1717a51efbde",
+              "name": "URLScan_ReportLink",
+              "value": "=https://urlscan.io/result/{{ $('Perform a scan').first().json.scanId }}/",
+              "type": "string"
+            },
+            {
+              "id": "fbe64a7c-cf69-41b5-81b6-f40eb8ab9bbd",
+              "name": "URLScan_Screenshot",
+              "value": "=https://urlscan.io/screenshots/{{ $('Perform a scan').first().json.scanId }}.png",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1584,
+        0
+      ],
+      "id": "fbc9a10a-2e5c-4e5e-aea8-3772932644d7",
+      "name": "Prepare Report Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f5d3b080-7db9-4317-a9ad-cad60879ebec",
+              "name": "URLScan_ReportLink",
+              "value": "={{ $json.URLScan_ReportLink }}",
+              "type": "string"
+            },
+            {
+              "id": "4cdf70ea-8594-403f-9b20-d088127d6c16",
+              "name": "URLScan_Screenshot",
+              "value": "={{ $json.URLScan_Screenshot }}",
+              "type": "string"
+            },
+            {
+              "id": "4f44c0ee-ae5b-42b9-86bb-8c45a244eef6",
+              "name": "URLScan_Results",
+              "value": "={{ $json.URLScan_Results }}",
+              "type": "string"
+            },
+            {
+              "id": "fcedd6f9-2e74-420d-a45c-02c8b09792b3",
+              "name": "VT_ReportLink",
+              "value": "={{ $json.VT_ReportLink }}",
+              "type": "string"
+            },
+            {
+              "id": "fc7a2954-4e37-4210-9e51-ab834901795e",
+              "name": "PhishingLink",
+              "value": "={{ $json.PhishingLink }}",
+              "type": "string"
+            },
+            {
+              "id": "490fee9a-f243-4080-8322-352ca171f275",
+              "name": "VT_Results",
+              "value": "={{ $json.VT_Results }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "2b53f204-d108-43a7-8e79-0dd7cd2fbbad",
+      "name": "Return"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "0c366b2c-4646-45f7-8df4-4b00a05e97f0",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        32,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "VirusTotal HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VirusTotal HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Perform a scan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perform a scan": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get a scan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Phishing Link": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a scan": {
+      "main": [
+        [
+          {
+            "node": "Prepare Report Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Set Phishing Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Report Data": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
