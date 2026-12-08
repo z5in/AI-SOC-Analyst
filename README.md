@@ -4,8 +4,6 @@ An AI agent built in [n8n](https://n8n.io) that works through a queue of SIEM al
 
 The SIEM is a small simulated one written in Python (standard library only), with a dashboard and a mix of real threats and benign false positives to test the agent against.
 
-> Based on the n8n AI SOC Analyst walkthrough in [this YouTube video](https://www.youtube.com/watch?v=xWPsmQq3Le8). I followed the video's architecture and extended the SIEM with a redesigned dashboard, alert detail views and a larger set of true and false positive test alerts.
-
 ![SIEM dashboard](docs/dashboard.png)
 
 ## How it works
