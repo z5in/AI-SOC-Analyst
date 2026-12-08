@@ -1,9 +1,9 @@
 {
-  "name": "My Sub-workflow",
+  "name": "URL Analysis Sub-workflow",
   "nodes": [
     {
       "parameters": {
-        "jsCode": "// Encode the phishing link for VirusTotal API\nconst url = $input.first().json.PhishingLink;\nconst vtUrlId = Buffer.from(url).toString('base64url');\nreturn [{ json: { PhishingLink: url, vtUrlId } }];"
+        "jsCode": "// Encode the phishing link for the VirusTotal API\nconst url = $input.first().json.PhishingLink;\nif (!url) throw new Error('No URL found in the input. Pass one full URL starting with http or https.');\nconst vtUrlId = Buffer.from(url).toString('base64url');\nreturn [{ json: { PhishingLink: url, vtUrlId } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -38,7 +38,8 @@
       ],
       "id": "4fb10ed4-87fd-4260-8ca9-ee9bc1cbf606",
       "name": "VirusTotal HTTP Request",
-      "extendsCredential": "virusTotalApi"
+      "extendsCredential": "virusTotalApi",
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -88,7 +89,7 @@
             {
               "id": "58cfd6d5-5582-42fc-8542-bb21009e90d3",
               "name": "PhishingLink",
-              "value": "https://testsafebrowsing.appspot.com/s/phishing.html",
+              "value": "={{ (String($json.PhishingLink || JSON.stringify($json)).match(/https?:\\/\\/[^\\s\"\\\\]+/) || [''])[0].replace(/[.,;:)\\]]+$/, '') }}",
               "type": "string"
             }
           ]
@@ -117,7 +118,7 @@
             {
               "id": "1e557358-0a02-4a03-a605-fb070c81b9c2",
               "name": "VT_Results",
-              "value": "={{ $('VirusTotal HTTP Request').item.json.data }}",
+              "value": "={{ $('VirusTotal HTTP Request').item.json.data ?? 'Not available (URL not found in VirusTotal)' }}",
               "type": "string"
             },
             {
@@ -129,7 +130,7 @@
             {
               "id": "7954331d-f3d5-4b7f-9154-024bf6a9f290",
               "name": "VT_ReportLink",
-              "value": "=https://www.virustotal.com/gui/url/{{ $('VirusTotal HTTP Request').first().json.data.id }}",
+              "value": "={{ $('VirusTotal HTTP Request').first().json.data?.id ? 'https://www.virustotal.com/gui/url/' + $('VirusTotal HTTP Request').first().json.data.id : 'Not available' }}",
               "type": "string"
             },
             {

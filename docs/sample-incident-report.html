@@ -1,0 +1,53 @@
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sample incident report</title>
+</head>
+<body>
+    <h2>Header</h2>
+    <p><strong>Alert Name:</strong> Suspected Phishing Email</p>
+    <p><strong>Alert ID:</strong> 1</p>
+    <p><strong>Severity:</strong> CRITICAL</p>
+    <p><strong>Timestamp:</strong> 2026-12-08 14:14:25</p>
+
+    <h2>Alert Summary</h2>
+    <p>An internal user was detected accessing a known malicious URL hosting a phishing page.</p>
+    <p><strong>Source IP:</strong> 10.0.9.12</p>
+    <p><strong>Destination:</strong> hxxps://testsafebrowsing[.]appspot[.]com/s/phishing[.]html</p>
+
+    <h2>Verdict</h2>
+    <p><strong>Verdict:</strong> True Positive</p>
+    <p><strong>Confidence:</strong> High</p>
+    <p><strong>Reasoning:</strong> Multiple security vendors, including Google Safe Browsing, Sophos, and BitDefender, flag this URL as phishing. URLScan analysis confirms the page contains phishing-related content and inputs.</p>
+
+    <h2>Analysis Results</h2>
+    <ul>
+        <li><strong>VirusTotal Detections:</strong> 9 malicious/suspicious flags.</li>
+        <li><strong>URLScan Verdict:</strong> Malicious content detected.</li>
+        <li><strong>Key Vendor Flags:</strong> Sophos (phishing and fraud), BitDefender (phishing).</li>
+    </ul>
+
+    <h2>Phishing Page Preview</h2>
+    <img src="https://urlscan.io/screenshots/01a2552c-cbd8-726a-bc16-af7d761d79a9.png" alt="Phishing Page Preview" width="600">
+
+    <h2>Indicators of Compromise</h2>
+    <ul>
+        <li>hxxps://testsafebrowsing[.]appspot[.]com/s/phishing[.]html</li>
+    </ul>
+
+    <h2>Report Links</h2>
+    <p><a href="https://www.virustotal.com/gui/url/123bc6056c60b2b7d5f8e1b1e74cfc16a4bfdaffe392576070a41b648f662d7c">VirusTotal Analysis</a></p>
+    <p><a href="https://urlscan.io/result/01a2552c-cbd8-726a-bc16-af7d761d79a9/">URLScan Analysis</a></p>
+
+    <h2>Recommended Actions</h2>
+    <ol>
+        <li>Isolate the host at 10.0.9.12 immediately.</li>
+        <li>Perform a malware scan on the host.</li>
+        <li>Reset the credentials for the user associated with the device.</li>
+        <li>Block access to the domain testsafebrowsing[.]appspot[.]com at the network firewall.</li>
+    </ol>
+
+    <h2>Footer</h2>
+    <p>Incident processed by AI SOC Analyst.</p>
+</body>
+</html>

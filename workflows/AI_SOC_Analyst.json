@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "modelName": "models/gemini-3.5-flash",
+        "modelName": "models/gemini-3.1-flash-lite",
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
@@ -24,7 +24,7 @@
       "typeVersion": 1.4,
       "position": [
         336,
-        192
+        160
       ],
       "id": "be36ec1a-7e4a-4dff-bed6-dcc5ecb8a95d",
       "name": "MCP Client"
@@ -33,10 +33,9 @@
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "YogBIS6Zdo12xrf1",
+          "value": "",
           "mode": "list",
-          "cachedResultUrl": "/workflow/YogBIS6Zdo12xrf1",
-          "cachedResultName": "My Sub-workflow"
+          "cachedResultName": "URL Analysis Sub-workflow"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -50,8 +49,8 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        208,
-        192
+        192,
+        160
       ],
       "id": "26b9723b-059b-49bc-8cc8-679863a66479",
       "name": "Call Analysis Workflow"
@@ -74,15 +73,15 @@
         "promptType": "define",
         "text": "Check the SIEM for alerts that are still OPEN. Investigate each one, set the verdict, close it, and write the incident report.",
         "options": {
-          "systemMessage": "You are an AI SOC Analyst. You work from a custom SIEM through these tools:\n- get_alerts: lists all alerts.\n- manage_alert(alert_id, action, value): action \"verdict\" with value \"True Positive\" or \"False Positive\"; action \"status\" with value OPEN, IN_PROGRESS or CLOSED.\n- VirusTotal: look up a URL, domain or IP.\n- URLScan: scan a URL and get its verdict and screenshot.\n\nFor each OPEN alert:\n1. Call get_alerts and pick the alert to investigate.\n2. If the alert contains a link, check it with VirusTotal and URLScan. Never open the link yourself.\n3. Decide a verdict from the evidence only. Call manage_alert to set the verdict, then close the alert (status CLOSED). If the evidence is not enough, set status IN_PROGRESS instead of guessing.\n4. Write an incident report as HTML (email-ready) with these sections in this order:\n   1. Header (alert name, ID, severity, timestamp)\n   2. Alert Summary (what happened, source IP, user, destination)\n   3. Verdict (True Positive or False Positive, with confidence and reasoning)\n   4. Analysis Results (VirusTotal detections, URLScan verdict, key vendor flags)\n   5. Phishing Page Preview (embedded URLScan screenshot image)\n   6. Indicators of Compromise (all defanged)\n   7. Report Links (clickable VirusTotal and URLScan links)\n   8. Recommended Actions (numbered steps)\n   9. Footer\n\nRules: defang every URL, domain and IP in the report text (for example hxxps://example[.]com). State only facts that come from the alert data or the tools. If a tool fails or returns nothing, say so in the report.\n\nAfter closing each alert, you MUST call the Gmail tool once with that alert's HTML report. Do not finish until every alert has had its email sent.",
+          "systemMessage": "You are an AI SOC Analyst. You work from a custom SIEM through these tools:\n- get_alerts: lists all alerts.\n- manage_alert(alert_id, action, value): action \"verdict\" with value \"True Positive\" or \"False Positive\"; action \"status\" with value OPEN, IN_PROGRESS or CLOSED.\n- Call Analysis Workflow(input): checks one full URL with VirusTotal and URLScan. Returns PhishingLink, VT_Results, VT_ReportLink, URLScan_Results, URLScan_ReportLink and URLScan_Screenshot.\n\nFor each OPEN alert:\n1. Call get_alerts and pick the alert to investigate.\n2. If the alert contains a link, use the Call Analysis Workflow tool once. Pass only the original, complete URL (starting with http or https, not defanged) as its input. Never open the link yourself.\n3. Decide a verdict from the evidence only. Call manage_alert to set the verdict, then close the alert (status CLOSED). If the evidence is not enough, set status IN_PROGRESS instead of guessing.\n4. Write an incident report as HTML (email-ready) with these sections in this order:\n   1. Header (alert name, ID, severity, timestamp)\n   2. Alert Summary (what happened, source IP, user, destination)\n   3. Verdict (True Positive or False Positive, with confidence and reasoning)\n   4. Analysis Results (VirusTotal detections, URLScan verdict, key vendor flags)\n   5. Phishing Page Preview (embedded URLScan screenshot image)\n   6. Indicators of Compromise (all defanged)\n   7. Report Links (clickable VirusTotal and URLScan links)\n   8. Recommended Actions (numbered steps)\n   9. Footer\n\nRules: defang every URL, domain and IP in the report text (for example hxxps://example[.]com). State only facts that come from the alert data or the tools. If a tool fails or returns nothing, say so in the report.\n\nAfter closing each alert, you MUST call the Gmail tool once with that alert's HTML report. Do not finish until every alert has had its email sent.",
           "maxIterations": 50
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        -80,
-        0
+        -96,
+        -32
       ],
       "id": "83a39c53-5679-4015-8b5f-c94b077da2a9",
       "name": "AI SOC Analyst"
@@ -99,8 +98,8 @@
       "type": "n8n-nodes-base.gmailTool",
       "typeVersion": 2.2,
       "position": [
-        80,
-        192
+        64,
+        160
       ],
       "id": "8327aee7-7044-41fb-8a32-c723be1e3483",
       "name": "Send a message in Gmail"

@@ -4,6 +4,8 @@ An AI agent built in [n8n](https://n8n.io) that works through a queue of SIEM al
 
 The SIEM is a small simulated one written in Python (standard library only), with a dashboard and a mix of real threats and benign false positives to test the agent against.
 
+> Based on the n8n AI SOC Analyst walkthrough in [this YouTube video](https://www.youtube.com/watch?v=xWPsmQq3Le8). I followed the video's architecture and extended the SIEM with a redesigned dashboard, alert detail views and a larger set of true and false positive test alerts.
+
 ![SIEM dashboard](docs/dashboard.png)
 
 ## How it works
@@ -28,13 +30,17 @@ For each OPEN alert the agent is instructed to:
 
 ![URL analysis sub-workflow](docs/url-analysis-subworkflow.png)
 
+The agent passes the alert's link to the sub-workflow. Its *Set Phishing Link* node pulls the first `http(s)` URL out of whatever it receives, so the VirusTotal and URLScan results always belong to that alert's own link. If no URL arrives, the sub-workflow stops with a clear error instead of scanning an empty value.
+
 After a run, the dashboard shows the verdict, status and "AI SOC Analyst" as the analyst:
 
 ![Dashboard after an agent run](docs/dashboard-after-run.png)
 
+Every closed alert is emailed as an HTML incident report. [docs/sample-incident-report.html](docs/sample-incident-report.html) is a real one (open it in a browser): verdict, VirusTotal and URLScan findings, the embedded page screenshot, defanged indicators, report links and recommended actions.
+
 ## The simulated SIEM
 
-13 alerts ship with it: 7 real threats (phishing, malware, encoded PowerShell, DNS tunneling, brute force, mining pool, phishing URL click) and 6 false positives (weekly vulnerability scan, approved nightly backup, a traveller with MFA, an approved admin change, a signed updater, an expired service-account password). Verdicts are not stored anywhere. Each alert carries its own evidence timeline, which you can open from the dashboard by clicking an alert.
+13 alerts ship with it: 7 real threats (phishing, malware, encoded PowerShell, DNS tunneling, brute force, mining pool, phishing URL click) and 6 false positives (weekly vulnerability scan, approved nightly backup, a traveller with MFA, an approved admin change, a signed updater, an expired service-account password). Verdicts are not stored anywhere. Each alert carries its own evidence timeline, which you can open from the dashboard by clicking an alert. Four alerts carry a link (#1, #8, #11 and #12). They point at Google's Safe Browsing test pages and Google's update service, which are real, harmless and scannable, so VirusTotal and URLScan return real results. Every other indicator is a fake `.example` name.
 
 Dashboard features: sortable and filterable alert queue, KPI cards, click-through alert details (evidence, notes, audit trail), manual status and verdict buttons, **Simulate alert**, **Export CSV** and **Reset alerts**.
 
@@ -57,7 +63,7 @@ Requirements: Python 3.10+, n8n (Docker or local), a Google Gemini API key, a Gm
 4. **Reconnect credentials** (they are not included): VirusTotal and urlscan.io in the sub-workflow; Gemini and Gmail in the agent workflow (also set the recipient address in the Gmail tool).
 5. **Publish the sub-workflow**, otherwise the agent gets "Workflow is not active". Then open the *Call Analysis Workflow* node in the agent workflow and select it.
 6. Set the *MCP Client* endpoint to `http://host.docker.internal:8000/mcp` (n8n in Docker) or `http://localhost:8000/mcp` (n8n installed directly).
-7. Open the chat and send a message such as: *"Check the SIEM for open alerts and investigate each one."*
+7. Open the chat and send any message, for example *"start"*. The agent's task is written into its own prompt (*Prompt Source* is set to *Define below*), so the text you type is not used. To make it count, set *Prompt Source* to *Connected Chat Trigger Node*.
 
 Use **Reset alerts** on the dashboard (or `POST /reset`) to restore all alerts between runs.
 
@@ -76,8 +82,8 @@ The MCP server exposes `get_alerts` and `manage_alert` (status and verdict). Dat
 
 ## Limitations
 
-- The URL-analysis sub-workflow currently scans a fixed demo URL (Google's Safe Browsing test page), set in its *Set Phishing Link* node, so VirusTotal and URLScan results do not yet come from each alert's own URL. To scan the alert's URL, change that node's value to the URL the agent passes in.
-- The SIEM and its alerts are simulated. The domains use `.example`, which cannot be scanned.
+- The SIEM and its alerts are simulated. Only the four alerts with a link (#1, #8, #11, #12) use real, scannable URLs. The others use fake `.example` domains, which do not resolve and cannot be scanned.
+- VirusTotal is queried for an existing report, so a URL it has never seen shows as "Not available (URL not found in VirusTotal)". If urlscan.io rejects or cannot scan a URL, the sub-workflow stops with an error, and the agent may retry or note the failure in its report.
 - LLM output varies between runs. On long runs a model can stop early or skip an email; raising *Max Iterations* and using a stronger model helps.
 - `siem_mcp_server.py` listens on all interfaces by default and can close alerts. Use a trusted network, or set `MCP_HOST=127.0.0.1` (Docker then cannot reach it).
 
@@ -89,4 +95,4 @@ The MCP server exposes `get_alerts` and `manage_alert` (status and verdict). Dat
 | `siem_mcp_server.py` | MCP server exposing the SIEM to the agent |
 | `workflows/AI_SOC_Analyst.json` | n8n agent workflow (credentials removed) |
 | `workflows/URL_Analysis_Sub-workflow.json` | n8n sub-workflow: VirusTotal + URLScan (credentials removed) |
-| `docs/` | Screenshots |
+| `docs/` | Screenshots and a sample incident report |

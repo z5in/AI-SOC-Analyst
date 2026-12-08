@@ -92,21 +92,24 @@ def add_alert(alert_name, severity, source_ip, destination, minutes_ago=0, **ext
     return alert
 
 
-# Fake, non-resolving domains on purpose: nothing here points at a real site.
+# Domain-only indicators (mining pool, DNS tunnel, ...) are fake, non-resolving names on purpose.
+# Alerts that carry a full link use real, harmless, resolvable URLs so VirusTotal and URLScan
+# have something to scan: Google's Safe Browsing test pages (flagged on purpose, no real malware
+# or phishing behind them) and one genuine Google update URL (benign).
 # Alerts 1-3 keep their original ids and names. Verdicts are NOT stored anywhere;
 # the evidence in each alert is what an analyst (or the AI) has to judge.
 SEED = [
     dict(name="Suspected Phishing Email", sev="CRITICAL", src="10.0.9.12",
-         dst="https://notifyhubss.example/verify-account.html", ago=6,
+         dst="https://testsafebrowsing.appspot.com/s/phishing.html", ago=6,
          category="Phishing", host="WS-FIN-014", user="a.rahman",
          rule="EML-PHISH-001", mitre="T1566.002 Spearphishing Link",
          description="A user received an email posing as IT Support with a link to an "
                      "account-verification page, then clicked the link and submitted a form.",
          events=[(9, "Email delivered to a.rahman@corp.example, subject 'Action required: verify your account'"),
                  (9, "Sender helpdesk@notifyhubss.example fails SPF, no DKIM signature"),
-                 (4, "Link clicked; browser requested https://notifyhubss.example/verify-account.html"),
+                 (4, "Link clicked; browser requested https://testsafebrowsing.appspot.com/s/phishing.html"),
                  (3, "Proxy logged an HTTP POST to the same URL (form submission, 412 bytes)"),
-                 (0, "Domain notifyhubss.example registered 2 days ago")]),
+                 (0, "Link domain first seen in proxy logs 2 days ago, no reputation history")]),
     dict(name="Multiple Failed Logins", sev="HIGH", src="203.0.113.45",
          dst="vpn.corp.internal", ago=14,
          category="Brute Force", host="vpn-gw-01", user="admin, svc-backup, jsmith",
@@ -171,8 +174,8 @@ SEED = [
          description="Microsoft Word launched PowerShell with an encoded, hidden command.",
          events=[(5, "WINWORD.EXE opened Q3_budget_FINAL.docm from an email attachment"),
                  (4, "WINWORD.EXE spawned powershell.exe with -nop -w hidden -enc"),
-                 (4, "Decoded command downloads a script from http://cdn-update.example/p.ps1"),
-                 (0, "Host then connected out to cdn-update.example on port 80")]),
+                 (4, "Decoded command downloads a payload from https://testsafebrowsing.appspot.com/s/malware.html"),
+                 (0, "Host then connected out to testsafebrowsing.appspot.com on port 443")]),
     dict(name="Admin Account Created Outside Business Hours", sev="MEDIUM", src="10.0.2.10",
          dst="dc01.corp.internal", ago=260,
          category="Privilege Escalation", host="dc01.corp.internal", user="p.nair",
@@ -192,14 +195,14 @@ SEED = [
                  (5, "Domain exfil-dns.example registered 3 days ago"),
                  (0, "No business application on SRV-APP-22 uses this domain")]),
     dict(name="Phishing URL Click", sev="HIGH", src="10.0.18.40",
-         dst="https://secure-payrol1-login.example/auth", ago=480,
+         dst="https://testsafebrowsing.appspot.com/s/phishing.html", ago=480,
          category="Phishing", host="WS-ACC-018", user="k.omar",
          rule="WEB-PHISH-002", mitre="T1566.002 Spearphishing Link",
          description="A user visited a look-alike of the company payroll portal.",
-         events=[(3, "Proxy allowed GET https://secure-payrol1-login.example/auth"),
-                 (3, "Domain imitates payroll.corp.example (digit '1' instead of 'l')"),
-                 (2, "Domain registered 1 day ago, no reputation history"),
-                 (0, "Page served a login form requesting corporate credentials")]),
+         events=[(3, "Proxy allowed GET https://testsafebrowsing.appspot.com/s/phishing.html"),
+                 (3, "Page presented itself as the company payroll sign-in portal"),
+                 (2, "Domain first seen in proxy logs 1 day ago, no reputation history"),
+                 (0, "Page requested corporate credentials")]),
     dict(name="Suspicious Process Injection (Updater)", sev="LOW", src="10.0.9.77",
          dst="https://update.googleapis.com/service/update2", ago=700,
          category="Execution", host="WS-DEV-044", user="r.kim",
